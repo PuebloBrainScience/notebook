@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Neural Diversity Lab Notebook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* ── Reset & base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #f7f6f2;
+  --surface:   #ffffff;
+  --panel:     #f0ede7;
+  --border:    #e0dbd3;
+  --border-strong: #c8c2b8;
+  --text:      #1a1916;
+  --text-2:    #5a5750;
+  --text-3:    #9a9590;
+  --accent:    #1a6b4a;
+  --accent-bg: #e8f5ee;
+  --accent-bd: #a8d9bc;
+  --id-bg:     #eaf4ef;
+  --id-text:   #145c3d;
+  --id-bd:     #9ecfb4;
+  --danger:    #c0392b;
+  --danger-bg: #fdf0ee;
+  --warn:      #b45309;
+  --radius:    6px;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Inter', system-ui, sans-serif;
+}
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── App shell ────────────────────────────────────────────── */
+.app { display: flex; flex: 1; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ──────────────────────────────────────────────── */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header {
+  padding: 18px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.sidebar-logo svg { color: var(--accent); }
+.sidebar-sub { font-size: 11px; color: var(--text-3); margin-bottom: 12px; }
+.btn-new {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--accent-bd);
+  border-radius: var(--radius);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.btn-new:hover { filter: brightness(0.96); }
+.prefix-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.prefix-row input {
+  width: 48px;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  text-transform: uppercase;
+}
+.prefix-row input:focus { outline: none; border-color: var(--accent); }
+.prefix-preview { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
+.sidebar-search { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.sidebar-search input {
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+}
+.sidebar-search input:focus { outline: none; border-color: var(--accent); }
+
+.entry-list { flex: 1; overflow-y: auto; padding: 6px; }
+.entry-item {
+  padding: 9px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+}
+.entry-item:hover { background: var(--panel); border-color: var(--border); }
+.entry-item.active { background: var(--accent-bg); border-color: var(--accent-bd); }
+.entry-item-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.entry-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.badge-id {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: var(--id-bg);
+  color: var(--id-text);
+  border: 1px solid var(--id-bd);
+  flex-shrink: 0;
+}
+.badge-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 20px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 80px;
+}
+.entry-date { margin-left: auto; flex-shrink: 0; }
+
+/* ── Main area ────────────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+.toolbar {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 48px;
+}
+.toolbar-spacer { flex: 1; }
+.toolbar-id {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--id-bg);
+  color: var(--id-text);
+  border: 1px solid var(--id-bd);
+}
+.toolbar-date { font-size: 12px; color: var(--text-3); }
+
+.btn {
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--panel); }
+.btn.save {
+  border-color: var(--accent-bd);
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.btn.save:hover { filter: brightness(0.96); }
+.btn.danger { border-color: #f0c0bb; color: var(--danger); }
+.btn.danger:hover { background: var(--danger-bg); }
+
+.editor-area { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-3);
+  gap: 10px;
+  text-align: center;
+}
+.empty-state svg { opacity: 0.4; }
+.empty-state-title { font-size: 15px; font-weight: 500; color: var(--text-2); }
+.empty-state-sub { font-size: 13px; }
+
+/* ── Editor form ──────────────────────────────────────────── */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.title-id-badge {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 4px 14px;
+  border-radius: 20px;
+  background: var(--id-bg);
+  color: var(--id-text);
+  border: 1px solid var(--id-bd);
+  white-space: nowrap;
+}
+input.title-input {
+  flex: 1;
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 0;
+  background: transparent;
+  outline: none;
+}
+input.title-input:focus { border-bottom-color: var(--accent); }
+
+.field { margin-bottom: 16px; }
+.label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+input[type=text].field-input,
+input[type=date].field-input,
+select.field-input,
+textarea.field-input {
+  width: 100%;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  background: var(--surface);
+  outline: none;
+  resize: vertical;
+}
+input[type=text].field-input:focus,
+input[type=date].field-input:focus,
+select.field-input:focus,
+textarea.field-input:focus { border-color: var(--accent); }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+.section-head {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+
+/* ── Figures ──────────────────────────────────────────────── */
+.fig-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.fig-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+}
+.fig-label { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fig-link {
+  font-size: 11px;
+  color: var(--accent);
+  text-decoration: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fig-link:hover { text-decoration: underline; }
+.fig-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-3);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+.fig-del:hover { color: var(--danger); }
+.fig-add-row { display: flex; gap: 8px; align-items: center; }
+.fig-add-row input {
+  flex: 1;
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.fig-add-row input:focus { outline: none; border-color: var(--accent); }
+
+/* ── Status bar ───────────────────────────────────────────── */
+.status-bar {
+  padding: 6px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-3);
+  display: flex;
+  justify-content: space-between;
+}
+.status-bar .unsaved { color: var(--warn); font-weight: 500; }
+
+/* ── Toast ────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--accent-bd);
+  color: var(--accent);
+  padding: 9px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-family: var(--sans);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 999;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+.toast.show { opacity: 1; }
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 680px) {
+  .sidebar { width: 200px; min-width: 200px; }
+  .editor-area { padding: 16px; }
+  .grid-3 { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .app { flex-direction: column; height: auto; }
+  .sidebar { width: 100%; min-width: unset; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .main { height: calc(100vh - 280px); }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg>
+        Lab Notebook
+      </div>
+      <div class="sidebar-sub">Neural Diversity Lab</div>
+      <button class="btn-new" onclick="newEntry()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New entry
+      </button>
+      <div class="prefix-row">
+        <span>ID prefix:</span>
+        <input id="prefix-input" maxlength="4" value="P" oninput="onPrefixChange()" title="Prefix for experiment IDs" />
+        <span class="prefix-preview" id="prefix-preview">P-1, P-2…</span>
+      </div>
+    </div>
+
+    <div class="sidebar-search">
+      <input type="text" placeholder="Search entries…" id="search-input" oninput="filterEntries()" />
+    </div>
+
+    <div class="entry-list" id="entry-list">
+      <div style="padding:16px;font-size:12px;color:var(--text-3);text-align:center;">No entries yet</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="toolbar" id="toolbar">
+      <span style="font-size:12px;color:var(--text-3);">Select or create an entry</span>
+      <div class="toolbar-spacer"></div>
+    </div>
+
+    <div class="editor-area" id="editor-area">
+      <div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <div class="empty-state-title">No entry selected</div>
+        <div class="empty-state-sub">Create a new entry or pick one from the sidebar</div>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="status-left">—</span>
+      <span id="status-right"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'ndl-notebook-entries-v1';
+const META_KEY    = 'ndl-notebook-meta-v1';
+
+let entries   = [];
+let currentId = null;
+let dirty     = false;
+let prefix    = 'P';
+let counter   = 1;
+
+/* ── Persistence ── */
+function loadAll() {
+  try { const r = localStorage.getItem(STORAGE_KEY); if (r) entries = JSON.parse(r); } catch(e) { entries = []; }
+  try { const m = localStorage.getItem(META_KEY);    if (m) { const d = JSON.parse(m); prefix = d.prefix||'P'; counter = d.counter||1; } } catch(e) {}
+  document.getElementById('prefix-input').value = prefix;
+  updatePrefixPreview();
+  renderList();
+  updateStatus();
+}
+
+function saveAll() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch(e) { toast('Storage full — export entries as PDF'); }
+  try { localStorage.setItem(META_KEY, JSON.stringify({ prefix, counter })); } catch(e) {}
+}
+
+/* ── UI helpers ── */
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+/* ── Prefix ── */
+function onPrefixChange() {
+  prefix = (document.getElementById('prefix-input').value.trim().toUpperCase() || 'P').slice(0,4);
+  updatePrefixPreview();
+  saveAll();
+}
+
+function updatePrefixPreview() {
+  document.getElementById('prefix-preview').textContent = `${prefix}-1, ${prefix}-2…`;
+}
+
+function nextExpId() {
+  const id = `${prefix}-${counter}`;
+  counter++;
+  saveAll();
+  return id;
+}
+
+/* ── Entry CRUD ── */
+function newEntry() {
+  if (dirty && currentId) captureValues();
+  const id = 'e-' + Date.now();
+  entries.unshift({
+    id, expId: nextExpId(),
+    title: 'Untitled entry', date: today(),
+    status: 'in-progress', organism: 'Drosophila melanogaster',
+    experiment: '', tags: '',
+    hypothesis: '', protocol: '', observations: '',
+    results: '', stats: '', conclusions: '',
+    figures: [],
+    created: new Date().toISOString()
+  });
+  currentId = id;
+  dirty = false;
+  saveAll();
+  renderList();
+  renderEditor();
+}
+
+function selectEntry(id) {
+  if (dirty && currentId) captureValues();
+  currentId = id;
+  dirty = false;
+  renderList();
+  renderEditor();
+}
+
+function captureValues() {
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  e.title       = v('f-title') || 'Untitled entry';
+  e.date        = v('f-date');
+  e.status      = v('f-status');
+  e.organism    = v('f-organism');
+  e.experiment  = v('f-experiment');
+  e.tags        = v('f-tags');
+  e.hypothesis  = v('f-hypothesis');
+  e.protocol    = v('f-protocol');
+  e.observations= v('f-observations');
+  e.results     = v('f-results');
+  e.stats       = v('f-stats');
+  e.conclusions = v('f-conclusions');
+}
+
+function saveEntry() {
+  captureValues();
+  saveAll();
+  dirty = false;
+  renderList();
+  updateStatus();
+  toast('Entry saved');
+}
+
+function deleteEntry() {
+  if (!currentId) return;
+  if (!confirm('Delete this entry? This cannot be undone.')) return;
+  entries = entries.filter(x => x.id !== currentId);
+  currentId = null; dirty = false;
+  saveAll();
+  renderList();
+  renderEditor();
+}
+
+function markDirty() { dirty = true; updateStatus(); }
+
+/* ── Figures ── */
+function addFigure() {
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  const label = document.getElementById('fig-label').value.trim();
+  const url   = document.getElementById('fig-url').value.trim();
+  if (!label && !url) return;
+  e.figures.push({ label: label || 'Figure', url });
+  document.getElementById('fig-label').value = '';
+  document.getElementById('fig-url').value   = '';
+  dirty = true;
+  renderFigures(e);
+  updateStatus();
+}
+
+function removeFigure(idx) {
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  e.figures.splice(idx, 1);
+  dirty = true;
+  renderFigures(e);
+  updateStatus();
+}
+
+function renderFigures(e) {
+  const c = document.getElementById('fig-container');
+  if (!c) return;
+  const figs = e.figures || [];
+  c.innerHTML = figs.length ? figs.map((f,i) => `
+    <div class="fig-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text-3)"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span class="fig-label">${esc(f.label)}</span>
+      ${f.url ? `<a class="fig-link" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url.replace(/^https?:\/\//,'').slice(0,40))}${f.url.length>45?'…':''}</a>` : ''}
+      <button class="fig-del" onclick="removeFigure(${i})" title="Remove">&#215;</button>
+    </div>`) .join('')
+    : '<div style="font-size:12px;color:var(--text-3);padding:4px 0;">No figures added yet</div>';
+}
+
+/* ── Export PDF ── */
+function exportPDF() {
+  captureValues();
+  const e = entries.find(x => x.id === currentId);
+  if (!e) return;
+  const sl = {'in-progress':'In progress','complete':'Complete','on-hold':'On hold','failed':'Failed'};
+  const sec = (h,v) => v ? `<div class="sec"><div class="sec-h">${h}</div><div class="sec-b">${v.replace(/\n/g,'<br>')}</div></div>` : '';
+  const figs = (e.figures||[]).map(f =>
+    `<div style="margin:5px 0;">${esc(f.label)}${f.url?` — <a href="${esc(f.url)}">${esc(f.url)}</a>`:''}</div>`).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>${esc(e.expId)} — ${esc(e.title)}</title>
+<style>
+body{font-family:Georgia,serif;margin:0;padding:48px;color:#111;line-height:1.7;max-width:760px;}
+h1{font-size:22pt;margin:0 0 6px;font-family:system-ui,sans-serif;}
+.meta{font-size:10pt;color:#555;margin-bottom:8px;}
+.badge{background:#d1fae5;color:#065f46;padding:2px 12px;border-radius:20px;font-size:11pt;font-weight:600;font-family:monospace;margin-right:10px;}
+.tag{background:#e8f0fe;color:#1a56db;padding:2px 8px;border-radius:10px;font-size:9pt;margin-right:4px;}
+hr{border:none;border-top:1px solid #ddd;margin:24px 0;}
+.sec{margin-top:18px;} .sec-h{font-size:9pt;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;}
+.sec-b{font-size:11pt;border-left:3px solid #e0dbd3;padding-left:12px;white-space:pre-wrap;}
+.figs{border:1px solid #ddd;border-radius:4px;padding:12px 16px;margin-top:8px;font-size:11pt;}
+.footer{font-size:9pt;color:#aaa;margin-top:32px;}
+@page{size:letter;margin:1in;} @media print{body{padding:0;}}
+</style></head><body>
+<h1><span class="badge">${esc(e.expId)}</span>${esc(e.title)}</h1>
+<div class="meta">
+  <strong>${esc(e.organism)}</strong> &nbsp;·&nbsp; ${esc(e.date)} &nbsp;·&nbsp; ${sl[e.status]||e.status}
+  ${e.tags ? '&nbsp;·&nbsp;' + e.tags.split(',').map(t=>`<span class="tag">${esc(t.trim())}</span>`).join('') : ''}
+</div>
+${e.experiment ? `<div style="font-size:12pt;color:#333;"><strong>Aim:</strong> ${esc(e.experiment)}</div>` : ''}
+<hr>
+${sec('Hypothesis', e.hypothesis)}
+${sec('Protocol / Methods', e.protocol)}
+${sec('Observations', e.observations)}
+${sec('Results', e.results)}
+${sec('Statistical notes', e.stats)}
+${sec('Conclusions & next steps', e.conclusions)}
+${figs ? `<hr><div class="sec-h">Figures &amp; links</div><div class="figs">${figs}</div>` : ''}
+<hr>
+<div class="footer">Neural Diversity Lab &nbsp;·&nbsp; ${esc(e.expId)} &nbsp;·&nbsp; Exported ${new Date().toLocaleDateString()}</div>
+</body></html>`;
+  const w = window.open('','_blank');
+  w.document.write(html);
+  w.document.close();
+  w.onload = () => { w.focus(); w.print(); };
+}
+
+/* ── Status bar ── */
+function updateStatus() {
+  const e = entries.find(x => x.id === currentId);
+  const left = document.getElementById('status-left');
+  if (e) {
+    left.innerHTML = dirty
+      ? '<span class="unsaved">● Unsaved changes</span>'
+      : 'Saved';
+  } else { left.textContent = '—'; }
+  document.getElementById('status-right').textContent =
+    entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + ' total';
+}
+
+/* ── Sidebar list ── */
+function filterEntries() { renderList(); }
+
+function renderList() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const list = document.getElementById('entry-list');
+  const shown = q
+    ? entries.filter(e => (e.title+e.experiment+e.tags+e.observations+e.results+(e.expId||'')).toLowerCase().includes(q))
+    : entries;
+  if (!shown.length) {
+    list.innerHTML = `<div style="padding:16px;font-size:12px;color:var(--text-3);text-align:center;">${q?'No matches':'No entries yet'}</div>`;
+    return;
+  }
+  list.innerHTML = shown.map(e => {
+    const active = e.id === currentId ? ' active' : '';
+    const tag = e.tags ? `<span class="badge-tag">${esc(e.tags.split(',')[0].trim())}</span>` : '';
+    const id  = e.expId ? `<span class="badge-id">${esc(e.expId)}</span>` : '';
+    return `<div class="entry-item${active}" onclick="selectEntry('${e.id}')">
+      <div class="entry-item-title">${esc(e.title)}</div>
+      <div class="entry-item-meta">${id}${tag}<span class="entry-date">${e.date}</span></div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Editor ── */
+function renderEditor() {
+  const toolbar = document.getElementById('toolbar');
+  const area    = document.getElementById('editor-area');
+  const e = entries.find(x => x.id === currentId);
+
+  if (!e) {
+    toolbar.innerHTML = `<span style="font-size:12px;color:var(--text-3);">Select or create an entry</span><div class="toolbar-spacer"></div>`;
+    area.innerHTML = `<div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      <div class="empty-state-title">No entry selected</div>
+      <div class="empty-state-sub">Create a new entry or pick one from the sidebar</div>
+    </div>`;
+    updateStatus(); return;
+  }
+
+  toolbar.innerHTML = `
+    <span class="toolbar-id">${esc(e.expId||'')}</span>
+    <span class="toolbar-date">${e.date}</span>
+    <div class="toolbar-spacer"></div>
+    <button class="btn" onclick="exportPDF()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Export PDF
+    </button>
+    <button class="btn danger" onclick="deleteEntry()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      Delete
+    </button>
+    <button class="btn save" onclick="saveEntry()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save
+    </button>`;
+
+  const statusOpts = ['in-progress','complete','on-hold','failed'];
+  const statusNames = {'in-progress':'In progress','complete':'Complete','on-hold':'On hold','failed':'Failed'};
+  const organisms = ['Drosophila melanogaster','Parhyale hawaiensis','Other'];
+
+  area.innerHTML = `
+    <div class="title-row">
+      <span class="title-id-badge">${esc(e.expId||'—')}</span>
+      <input class="title-input" id="f-title" type="text" value="${esc(e.title)}" placeholder="Entry title" oninput="markDirty()" />
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <div class="label">Date</div>
+        <input class="field-input" id="f-date" type="date" value="${esc(e.date)}" oninput="markDirty()" />
+      </div>
+      <div class="field">
+        <div class="label">Status</div>
+        <select class="field-input" id="f-status" onchange="markDirty()">
+          ${statusOpts.map(s=>`<option value="${s}" ${e.status===s?'selected':''}>${statusNames[s]}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <div class="label">Organism</div>
+        <select class="field-input" id="f-organism" onchange="markDirty()">
+          ${organisms.map(o=>`<option value="${o}" ${e.organism===o?'selected':''}>${o}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <div class="label">Experiment / Aim</div>
+        <input class="field-input" id="f-experiment" type="text" value="${esc(e.experiment)}" placeholder="What are you testing?" oninput="markDirty()" />
+      </div>
+      <div class="field">
+        <div class="label">Tags</div>
+        <input class="field-input" id="f-tags" type="text" value="${esc(e.tags)}" placeholder="Type II NBs, sleep, INPs  (comma-separated)" oninput="markDirty()" />
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-head">Experimental record</div>
+
+    <div class="field">
+      <div class="label">Hypothesis</div>
+      <textarea class="field-input" id="f-hypothesis" rows="2" placeholder="What do you predict?" oninput="markDirty()">${esc(e.hypothesis)}</textarea>
+    </div>
+    <div class="field">
+      <div class="label">Protocol / Methods</div>
+      <textarea class="field-input" id="f-protocol" rows="4" placeholder="Genotypes, reagents, conditions, steps…" oninput="markDirty()">${esc(e.protocol)}</textarea>
+    </div>
+    <div class="field">
+      <div class="label">Observations</div>
+      <textarea class="field-input" id="f-observations" rows="3" placeholder="Raw observations, counts, anomalies…" oninput="markDirty()">${esc(e.observations)}</textarea>
+    </div>
+    <div class="field">
+      <div class="label">Results</div>
+      <textarea class="field-input" id="f-results" rows="3" placeholder="Quantitative results, statistics, figures…" oninput="markDirty()">${esc(e.results)}</textarea>
+    </div>
+    <div class="field">
+      <div class="label">Statistical notes</div>
+      <textarea class="field-input" id="f-stats" rows="2" placeholder="n, p-values, test used, software, power…" oninput="markDirty()">${esc(e.stats||'')}</textarea>
+    </div>
+    <div class="field">
+      <div class="label">Conclusions &amp; next steps</div>
+      <textarea class="field-input" id="f-conclusions" rows="3" placeholder="Interpretation, caveats, follow-up experiments…" oninput="markDirty()">${esc(e.conclusions)}</textarea>
+    </div>
+
+    <hr class="divider" />
+    <div class="section-head">Figures &amp; links</div>
+    <div class="fig-list" id="fig-container"></div>
+    <div class="fig-add-row">
+      <input id="fig-label" placeholder="Label  (e.g. Fig 1A — EB neurons)" />
+      <input id="fig-url" placeholder="URL or file path" style="flex:1.6;" />
+      <button class="btn" onclick="addFigure()">+ Add</button>
+    </div>
+  `;
+
+  renderFigures(e);
+  updateStatus();
+}
+
+loadAll();
+</script>
+</body>
+</html>
